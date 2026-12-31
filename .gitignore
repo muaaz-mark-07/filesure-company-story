@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+*.local
+.env*
+.vercel
+test-results
+playwright-report
+# Third-party design skills, installed locally
+.claude/skills

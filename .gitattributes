@@ -1,0 +1,2 @@
+# Keep the source dataset byte-for-byte identical on every platform.
+public/data/filings.json -text
