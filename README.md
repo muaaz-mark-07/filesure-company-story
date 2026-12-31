@@ -2,7 +2,7 @@
 
 Turns one company's filings into a story a business owner can understand in a minute. Every figure links to the filing it came from. The company, Tarangini Packaging Private Limited, and all its figures are made up.
 
-**Status:** the app and its tests are complete. It is not deployed yet.
+**Live site:** https://filesure-company-story-dusky.vercel.app
 
 ## What it shows
 
@@ -68,7 +68,7 @@ src/components/, src/app/   display only
 
 ## Deploy
 
-It is a static site, and Vercel detects the settings itself: build with `npm run build` and serve `dist`. It needs no environment variables.
+Every push to `main` is deployed to Vercel. It is a static site, and Vercel detects the settings itself: build with `npm run build` and serve `dist`. It needs no environment variables.
 
 ## Known limitations
 
