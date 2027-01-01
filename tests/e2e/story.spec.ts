@@ -96,6 +96,19 @@ test("shows both records of the duplicated filing and links to the finding", asy
   await expect(page.locator("#finding-DUPLICATE_FILING-S1081")).toBeInViewport();
 });
 
+test("keeps checks short on a phone and complete everywhere", async ({ page }) => {
+  await openPage(page);
+  const check = page.locator("#finding-MIXED_UNITS");
+  await expect(check.getByText("Every amount was converted to rupees")).toBeVisible();
+  const why = check.getByText("The bare numbers cannot be compared");
+  if (page.viewportSize()?.width === 360) {
+    await expect(why).toBeHidden();
+    await check.getByText("More about this check").click();
+  }
+  await expect(why).toBeVisible();
+  await expect(check.getByText("How it was found")).toBeVisible();
+});
+
 test("shows the evidence beside each finding", async ({ page }) => {
   await openPage(page);
   const finding = page.getByRole("article").filter({ hasText: "A loan repayment was filed before" });

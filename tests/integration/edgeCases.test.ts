@@ -65,9 +65,16 @@ describe("duplicates and conflicts", () => {
 
 it("flags look-alike filings with different IDs, and keeps both", () => {
   const shares = { form: "Share allotment", filed: "2020-01-01", shares: 1, raised_inr: 1 };
-  const model = build({ ...shares, id: "A" }, { ...shares, id: "B", filed: "01/01/2020" }, { ...shares, id: "C", shares: 2 });
+  const model = build({ ...shares, id: "A" }, { ...shares, id: "B", filed: " 2020-01-01" }, { ...shares, id: "C", shares: 2 });
   expect(model.findings).toMatchObject([{ code: "POSSIBLE_DUPLICATE", title: "A and B may be the same filing", treatment: "review_required" }]);
   expect(model.summary.distinctFilingCount).toBe(3);
+});
+
+it("mentions mixed units and date styles only when they are mixed", () => {
+  const first = accounts("A1", "2018-19", 100);
+  expect(codes(build(first, accounts("A2", "2019-20", 100)))).toEqual([]);
+  expect(codes(build(first, accounts("A2", "2019-20", 1, { unit: "crores" })))).toEqual(["MIXED_UNITS"]);
+  expect(codes(build(first, accounts("A2", "2019-20", 100, { filed: "30/10/2020" })))).toEqual(["MIXED_DATE_STYLES"]);
 });
 
 it("does not call equal figures in different years a duplicate", () => {

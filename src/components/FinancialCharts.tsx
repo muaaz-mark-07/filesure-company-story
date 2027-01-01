@@ -6,6 +6,9 @@ import { useOpenFiling } from "./filingContext";
 import { keepTogether } from "./keepTogether";
 
 type Measure = "revenueInr" | "profitInr";
+/** Room for a two-line year label such as "24 / -25", in pixels. */
+const MIN_TICK_WIDTH = 19;
+
 type Point = { row: FinancialYearRow; year: string; value: number | null };
 
 const toLakhs = (inr: number) => inr / UNIT_TO_INR.lakhs;
@@ -92,13 +95,20 @@ function Chart(props: { title: string; insight: string; measure: Measure; rows: 
 function YearTick(props: { x?: number; y?: number; width?: number; index?: number; points: Point[] }) {
   const point = props.points[props.index ?? -1];
   if (!point) return null;
-  const narrow = (props.width ?? Infinity) / props.points.length < 44;
+  const column = (props.width ?? Infinity) / props.points.length;
+  const narrow = column < 44;
   const year = displayYear(point.year);
+  // With many years, only every second, third or later one is named, counting back from the latest.
+  const step = Math.ceil(MIN_TICK_WIDTH / column);
+  const named = (props.points.length - 1 - (props.index ?? 0)) % step === 0;
   const lines = narrow ? [year.slice(2, 4), year.slice(4)] : [year.slice(2)];
+  // One "No data" covers a run of missing years. The tinted columns show how long it is.
+  const startsGap = point.value === null && props.points[(props.index ?? 0) - 1]?.value !== null;
+  const gapY = (props.y ?? 0) + (narrow ? 36 : 24);
   return (
     <text x={props.x} y={props.y} textAnchor="middle" className="chart-tick">
-      {lines.map((line, index) => <tspan key={line} x={props.x} dy={index ? "1.15em" : "0.9em"}>{line}</tspan>)}
-      {point.value === null && <tspan x={props.x} dy="1.25em" className="chart-gap">No data</tspan>}
+      {named && lines.map((line, index) => <tspan key={line} x={props.x} dy={index ? "1.15em" : "0.9em"}>{line}</tspan>)}
+      {startsGap && <tspan x={props.x} y={gapY} className="chart-gap">No data</tspan>}
     </text>
   );
 }

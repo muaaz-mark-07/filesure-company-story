@@ -79,6 +79,8 @@ export type FinancialYearRow = {
 
 export type FindingCode =
   | IssueCode
+  | "MIXED_UNITS"
+  | "MIXED_DATE_STYLES"
   | "DUPLICATE_FILING"
   | "POSSIBLE_DUPLICATE"
   | "FILING_ID_CONFLICT"

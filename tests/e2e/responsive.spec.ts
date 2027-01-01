@@ -30,6 +30,25 @@ test("chart year labels do not overlap", async ({ page }) => {
   }
 });
 
+test("chart labels stay readable with 40 years and long names", async ({ page }) => {
+  const filings = Array.from({ length: 40 }, (_, index) => ({
+    id: `S${index}`, form: "Accounts", filed: `${1981 + index}-10-20`, unit: "lakhs", revenue: 100 + index * 20, profit: index,
+    financial_year: `${1980 + index}-${String((81 + index) % 100).padStart(2, "0")}`,
+  })).filter((_, index) => index < 10 || index > 13);
+  const company = "Shri Venkateswara International Packaging And Allied Industrial Manufacturing Solutions Private Limited";
+  await page.route("**/data/filings.json", (route) => route.fulfill({ json: { company, filings } }));
+  await page.goto("/");
+  await showCharts(page);
+  await expect(page.locator(".recharts-bar-rectangle path").first()).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  const chart = page.locator(".chart").first();
+  await expect(chart.locator(".chart-gap")).toHaveCount(1);
+  const boxes = await chart.locator(".chart-tick tspan:first-child:not(.chart-gap)").evaluateAll((labels) =>
+    labels.map((label) => { const { left, right } = label.getBoundingClientRect(); return { left, right }; }));
+  expect(boxes.length).toBeGreaterThan(5);
+  for (const [index, box] of boxes.slice(1).entries()) expect(box.left).toBeGreaterThan(boxes[index]!.right);
+});
+
 test("section links land below the sticky header", async ({ page }) => {
   await openPage(page);
   await page.getByRole("navigation").getByRole("link", { name: "Checks" }).click();

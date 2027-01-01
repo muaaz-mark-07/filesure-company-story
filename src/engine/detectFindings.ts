@@ -1,6 +1,6 @@
 import { isRecord } from "../data/normalizeFiling";
 import { formatExactMoney, formatMoney, formatPercent, roughPercent } from "../utils/currency";
-import { displayYear, formatDate } from "../utils/dates";
+import { displayYear, formatDate, isDayFirst } from "../utils/dates";
 import { REVENUE_REVIEW_THRESHOLDS } from "./config";
 import type { DeduplicationResult } from "./deduplicateFilings";
 import { isUnusual, type UnitClue } from "./findUnitClues";
@@ -32,6 +32,8 @@ export function detectFindings(input: {
 }): DataFinding[] {
   const { dedup, resolutions, series, unitClues } = input;
   return [
+    ...mixedUnitFindings(dedup.distinct),
+    ...mixedDateFindings(dedup),
     ...conflictFindings(dedup),
     ...yearFindings(resolutions),
     ...movementFindings(series, resolutions, unitClues),
@@ -42,6 +44,65 @@ export function detectFindings(input: {
     ...lookalikeFindings(dedup),
     ...duplicateFindings(dedup),
   ];
+}
+
+/** Groups filings by how something in them is written, in the order each way first appears. */
+function groupBy<Key>(filings: NormalizedFiling[], keyOf: (filing: NormalizedFiling) => Key): Array<[Key, NormalizedFiling[]]> {
+  const groups = new Map<Key, NormalizedFiling[]>();
+  for (const filing of filings) {
+    const group = groups.get(keyOf(filing));
+    if (group) group.push(filing);
+    else groups.set(keyOf(filing), [filing]);
+  }
+  return [...groups];
+}
+
+function mixedUnitFindings(distinct: NormalizedFiling[]): DataFinding[] {
+  const groups = groupBy(distinct.filter(({ account }) => account?.unit && account.revenueInr !== null), ({ account }) => account?.unit);
+  if (groups.length < 2) return [];
+  const examples = groups.flatMap(([, [first]]) => (first ? [first] : []));
+  return [{
+    id: "MIXED_UNITS",
+    code: "MIXED_UNITS",
+    severity: "info",
+    title: `Accounts were filed in ${groups.length} different units`,
+    explanation: `The accounts give amounts in ${list(groups.map(([unit, { length }]) => `${unit} (${length} ${length === 1 ? "filing" : "filings"})`))}.`,
+    whyItMatters: "The bare numbers cannot be compared. ₹1 lakh is ₹1,00,000, and ₹1 crore is ₹100 lakh.",
+    rule: "Accounts that state more than one unit.",
+    handling: "Every amount was converted to rupees before comparing years. The amount and unit as filed are still shown under Filings.",
+    uncertainty: "Each unit was taken as stated. The data cannot prove that a stated unit is right.",
+    affectedFilingIds: refs(examples),
+    affectedFinancialYears: years(examples),
+    evidence: examples.map((filing) => evidence(filing, `Revenue as filed, ${displayYear(filing.financialYear ?? "")}`, describeRevenue(filing))),
+    recommendedReview: "Check the unit before comparing amounts from the original filings.",
+    treatment: "informational",
+  }];
+}
+
+function mixedDateFindings({ distinct, duplicateGroups }: DeduplicationResult): DataFinding[] {
+  const dated = [...distinct, ...duplicateGroups.flatMap((group) => group.duplicates)].filter((filing) => filing.filedDate);
+  const groups = groupBy(dated, (filing) => isDayFirst(filing.filedRaw));
+  if (groups.length < 2) return [];
+  const examples = groups.flatMap(([, [first]]) => (first ? [first] : []));
+  const describe = ([dayFirst, { length }]: [boolean, NormalizedFiling[]]) =>
+    `${length} ${length === 1 ? "record puts" : "records put"} the ${dayFirst ? "day" : "year"} first`;
+  return [{
+    id: "MIXED_DATE_STYLES",
+    code: "MIXED_DATE_STYLES",
+    severity: "info",
+    title: "Filing dates were written in 2 different ways",
+    explanation: `${groups.map(describe).join(", and ")}.`,
+    whyItMatters: "Dates in different styles can sort in the wrong order, and two copies of one filing can look different.",
+    rule: "Filing dates written in more than one style.",
+    handling: "Every date was read into one style before sorting and comparing. The date as supplied is still shown under Filings.",
+    uncertainty: "Nothing for these dates, because each one can only mean one day.",
+    affectedFilingIds: refs(examples),
+    affectedFinancialYears: years(examples),
+    evidence: examples.map((filing) => evidence(filing, isDayFirst(filing.filedRaw) ? "Day first" : "Year first",
+      `${rawText(filing.filedRaw)} (${formatDate(filing.filedDate ?? "")})`)),
+    recommendedReview: "Check which part of a date comes first before comparing the original filings.",
+    treatment: "informational",
+  }];
 }
 
 function duplicateFindings({ duplicateGroups }: DeduplicationResult): DataFinding[] {

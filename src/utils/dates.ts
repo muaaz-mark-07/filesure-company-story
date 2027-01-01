@@ -29,6 +29,9 @@ export function parseFilingDate(raw: unknown): string | null {
   return `${year}-${month}-${day}`;
 }
 
+/** True for a date written like 29/10/2019, with the day first. */
+export const isDayFirst = (raw: unknown) => typeof raw === "string" && raw.includes("/");
+
 /** Accepts YYYY-YY where the suffix is the following year. */
 export function parseFinancialYear(raw: unknown): string | null {
   if (typeof raw !== "string") return null;

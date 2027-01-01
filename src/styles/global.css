@@ -113,11 +113,14 @@ a:hover { text-decoration-thickness: 2px; }
 .chart-tooltip strong { font-size: 1.05rem; }
 .chart figcaption span { display: block; margin-top: 0.15rem; color: var(--ink); font-size: 1rem; }
 .exact { margin-top: 1rem; }
+.more { grid-column: 1 / -1; }
+.more summary { display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; color: var(--accent); font-size: 0.94rem; font-weight: 650; cursor: pointer; list-style: none; }
+.more .rule { margin-top: 0.7rem; }
 .exact summary { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; padding: 0.5rem 1rem; border-radius: var(--radius); color: var(--accent); font-weight: 650; cursor: pointer; list-style: none; }
-.exact summary::-webkit-details-marker { display: none; }
+:is(.exact, .more) summary::-webkit-details-marker { display: none; }
 .exact summary:hover { background: var(--tint); }
-.exact summary svg { rotate: -90deg; }
-.exact[open] summary svg { rotate: 0deg; }
+:is(.exact, .more) summary svg { rotate: -90deg; }
+:is(.exact, .more)[open] summary svg { rotate: 0deg; }
 .exact .table-note { padding: 0 1rem 1rem; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0.6rem 1rem; text-align: left; }
@@ -272,7 +275,11 @@ tbody th { font-weight: 650; }
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .filters label:first-child { grid-column: 1 / -1; }
   .evidence, .answers, .rule { grid-column: 1 / -1; }
-  .answers { grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+  .answers { grid-template-columns: minmax(0, 1fr); gap: 0.7rem; margin-top: 0; }
+  .evidence { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .evidence > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.7rem; padding-block: 0.3rem; border-top: 1px solid var(--line); }
+  .evidence dd { margin-top: 0; gap: 0.2rem 0.5rem; }
+  .evidence strong { font-size: 0.94rem; }
   .chart { height: 415px; padding-inline: 0.4rem; }
   .chart-tick { font-size: 10.5px; }
   .chart-gap { font-size: 9px; }
@@ -285,14 +292,14 @@ tbody th { font-weight: 650; }
   .year-side dl div { gap: 0.5rem; }
   .year-filings { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
   .year-filings li { gap: 0.4rem; }
-  .finding { padding: 1.1rem 1rem; gap: 0.7rem; }
+  .finding { padding: 1rem 1rem 0.5rem; gap: 0.6rem; }
   .filing-dialog-body { padding-inline: 1.25rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
   .tag, .segments button, .page-header nav a, .icon-button, .button { transition: background-color 150ms var(--ease), color 150ms var(--ease); }
   .filing-dialog { transition: translate 240ms var(--ease); }
-  .row-toggle svg, .exact summary svg { transition: rotate 150ms var(--ease); }
+  .row-toggle svg, :is(.exact, .more) summary svg { transition: rotate 150ms var(--ease); }
   @starting-style { .filing-dialog[open] { translate: 100% 0; } }
 }
 @media (max-width: 21.5rem) {

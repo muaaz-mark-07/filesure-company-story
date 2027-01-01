@@ -1,9 +1,10 @@
-import { CircleAlert, CircleCheck, Flag } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, Flag } from "lucide-react";
 import type { CompanyViewModel, DataFinding } from "../engine/types";
 import { FilingTag } from "./FilingTag";
 import { keepTogether } from "./keepTogether";
 import { findingAnchor, needsReview } from "./labels";
 import { Section } from "./Section";
+import { usePhone } from "./usePhone";
 
 export function Checks({ model }: { model: CompanyViewModel }) {
   const review = model.findings.filter(needsReview);
@@ -30,12 +31,11 @@ function CheckGroup({ title, findings }: { title: string; findings: DataFinding[
 function Check({ finding }: { finding: DataFinding }) {
   const review = needsReview(finding);
   const Icon = !review ? CircleCheck : finding.severity === "critical" ? CircleAlert : Flag;
-  const answers = [
-    ["Why it matters", finding.whyItMatters],
-    ["What this page did", finding.handling],
-    ["What is still unknown", finding.uncertainty],
-    ...(review ? [["What you can do", finding.recommendedReview]] : []),
-  ];
+  const phone = usePhone();
+  const why = ["Why it matters", finding.whyItMatters];
+  const handling = ["What this page did", finding.handling];
+  const rest = [["What is still unknown", finding.uncertainty], ...(review ? [["What you can do", finding.recommendedReview]] : [])];
+  const rule = <p className="rule">How it was found: {finding.rule}</p>;
   return (
     <article id={findingAnchor(finding.id)} className={`finding finding-${review ? finding.severity : "handled"}`} tabIndex={-1}>
       <Icon aria-hidden size={20} className="finding-icon" />
@@ -51,10 +51,22 @@ function Check({ finding }: { finding: DataFinding }) {
           </div>
         ))}
       </dl>
-      <dl className="answers">
-        {answers.map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}
-      </dl>
-      <p className="rule">How it was found: {finding.rule}</p>
+      <Answers items={phone ? [handling] : [why, handling, ...rest]} />
+      {phone ? (
+        <details className="more">
+          <summary><ChevronDown aria-hidden size={18} /> {review ? "Why it matters and what to check" : "More about this check"}</summary>
+          <Answers items={[why, ...rest]} />
+          {rule}
+        </details>
+      ) : rule}
     </article>
+  );
+}
+
+function Answers({ items }: { items: string[][] }) {
+  return (
+    <dl className="answers">
+      {items.map(([question, answer]) => <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>)}
+    </dl>
   );
 }

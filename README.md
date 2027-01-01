@@ -59,6 +59,7 @@ src/components/, src/app/   display only
 - **Source:** `public/data/filings.json` is unchanged, and a test checks its hash. Every record stays in the register.
 - **Dates:** only `YYYY-MM-DD` and `DD/MM/YYYY` are read. A slash date that could mean two different days is reported, not guessed. They are filing dates, which can differ from when an event happened.
 - **Amounts:** converted to rupees, rounded to the paisa. The filed amount and unit are kept.
+- **Mixed units and dates:** the accounts use rupees, lakhs and crores, and one date puts the day first. Both are listed as checks already dealt with.
 - **Possible duplicates:** filings with different IDs but the same date and content are flagged, and both are kept.
 - **Duplicates:** records with the same ID and content count once. The same ID with different content is not used in the figures.
 - **Revisions:** a filing replaces another only when its note starts with "Revised". Otherwise the year is marked ambiguous.

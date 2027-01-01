@@ -70,6 +70,8 @@ describe("findings", () => {
       "LOAN_EVENT_CHRONOLOGY:14",
       "MISSING_ANNUAL_RETURNS",
       "MISSING_FINANCIAL_YEAR:2020-21",
+      "MIXED_DATE_STYLES",
+      "MIXED_UNITS",
       "REVISED_ACCOUNT:2021-22",
       "UNUSUAL_REVENUE_MOVEMENT:2023-24",
       "UNUSUAL_REVENUE_MOVEMENT:2024-25",
@@ -83,6 +85,17 @@ describe("findings", () => {
     expect(byCode("LOAN_EVENT_CHRONOLOGY")[0]?.affectedFilingIds).toEqual(["S1190", "S1102"]);
     expect(byCode("DUPLICATE_FILING")[0]?.evidence.map((item) => item.value)).toEqual(["29/10/2019", "2019-10-29"]);
     expect(byCode("MISSING_FINANCIAL_YEAR")[0]?.evidence.map((item) => item.filingId)).toEqual(["S1129", "S1171"]);
+  });
+
+  it("says that units and date styles were mixed, and how that was handled", () => {
+    const [units] = byCode("MIXED_UNITS");
+    expect(units?.explanation).toBe("The accounts give amounts in rupees (1 filing), lakhs (7 filings) and crores (1 filing).");
+    expect(units?.evidence.map((item) => [item.filingId, item.value])).toEqual([
+      ["S1014", "1840000 rupees (₹18.4 lakh)"], ["S1042", "96.4 lakhs"], ["S1204", "6.38 crores"]]);
+    const [dates] = byCode("MIXED_DATE_STYLES");
+    expect(dates?.explanation).toBe("18 records put the year first, and 1 record puts the day first.");
+    expect(dates?.evidence.map((item) => item.value)).toEqual(["2016-07-11 (11 Jul 2016)", "29/10/2019 (29 Oct 2019)"]);
+    expect([units, dates].map((finding) => finding?.treatment)).toEqual(["informational", "informational"]);
   });
 
   it("does not claim the loan filings concern the same loan", () => {
